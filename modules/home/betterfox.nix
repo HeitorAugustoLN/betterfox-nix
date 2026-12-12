@@ -3,14 +3,37 @@
     { config, lib, ... }:
     let
       cfg = config.programs.firefox.betterfox;
+      versions = builtins.attrNames (import ../../data/firefox);
+
+      # The minor part of a Betterfox version is a Betterfox revision, not a Firefox minor version.
+      # A Betterfox release usually also covers the Firefox versions since the previous release.
+      # Its release notes list them, and Betterfox's install.py treats them as compatible.
+      defaultVersion =
+        let
+          inherit (config.programs.firefox) package;
+          majorOf = version: lib.toInt (lib.versions.major version);
+          firefoxMajor = majorOf package.version;
+          releases = lib.sort lib.versionOlder (lib.remove "main" versions);
+          releasesAtOrAbove = builtins.filter (version: majorOf version >= firefoxMajor) releases;
+          lowestMajor = majorOf (builtins.head releasesAtOrAbove);
+        in
+        if package == null || releasesAtOrAbove == [ ] then
+          "main"
+        else
+          lib.last (builtins.filter (version: majorOf version == lowestMajor) releasesAtOrAbove);
     in
     {
       options.programs.firefox.betterfox = {
         enable = lib.mkEnableOption "betterfox support in profiles";
 
         version = lib.mkOption {
-          type = lib.types.enum (builtins.attrNames (import ../../data/firefox));
-          default = "main";
+          type = lib.types.enum versions;
+          default = defaultVersion;
+          defaultText = lib.literalMD ''
+            The newest Betterfox release for the major version of `programs.firefox.package`.
+            If Betterfox skipped that major version, the next major version it released is used instead.
+            If `programs.firefox.package` is newer than every release or is `null`, `"main"` is used.
+          '';
           example = "142.0";
           description = "The version of betterfox user.js used.";
         };
