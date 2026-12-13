@@ -58,7 +58,7 @@ Below is an example of how to integrate Betterfox with Firefox using this module
         };
       };
 
-      version = "142.0"; # Set version here, defaults to main branch
+      version = "142.0"; # Set version here, defaults to the version matching programs.firefox.package
     };
 
     profiles.example-profile = {
